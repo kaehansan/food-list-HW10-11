@@ -1,45 +1,34 @@
 "use client";
-import { useState, useEffect } from "react";
-
-// กำหนดโครงสร้างข้อมูลตามที่ API น่าจะส่งมา (ปกติ API นี้จะส่งกลับมาเป็น Array)
-interface Category {
-  id: number;
-  name: string;
-}
+import { useQuery } from "@tanstack/react-query";
 
 export default function ApiFetchPage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  // เรียกใช้ useQuery ตามรูปแบบในสไลด์หน้า 49
+  const { isPending, error, data } = useQuery({
+    queryKey: ['categoryData'],
+    queryFn: () =>
+      fetch('https://api.codingthailand.com/api/category').then((res) =>
+        res.json()
+      ),
+  });
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await fetch("https://api.codingthailand.com/api/category");
-        const data = await response.json();
-        // ลอง log ดูโครงสร้างได้ ถ้า error ให้เช็คว่า data ถูกหุ้มด้วย key อื่นหรือไม่
-        setCategories(data); 
-      } catch (error) {
-        console.error("Error fetching data:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // จัดการสถานะ Loading ตามสไลด์
+  if (isPending) return <div>กำลังโหลดข้อมูล...</div>;
 
-    fetchData();
-  }, []); // [] หมายถึงให้ดึงข้อมูลแค่ครั้งเดียวตอนโหลดหน้าจอ
+  // จัดการสถานะ Error ตามสไลด์
+  if (error) return <div>เกิดข้อผิดพลาด: {error.message}</div>;
 
+  // เมื่อได้ data มาแล้ว ก็นำมาวนลูปแสดงผล
   return (
     <div style={{ padding: "20px" }}>
-      <h2>3. ข้อมูลจาก API (CodingThailand)</h2>
-      {loading ? (
-        <p>กำลังโหลดข้อมูล...</p>
-      ) : (
-        <ul>
-          {categories.map((item) => (
-            <li key={item.id}>{item.name}</li>
-          ))}
-        </ul>
-      )}
+      <h2>3. ข้อมูลหมวดหมู่จาก API (ใช้ TanStack Query)</h2>
+      <ul>
+        {data?.map((item: any) => (
+          <li key={item.id}>{item.name}</li>
+        ))}
+      </ul>
+      
+      {/* ถ้าอยากดูข้อมูลดิบแบบอาจารย์ในสไลด์หน้า 49 สามารถเปิดคอมเมนต์บรรทัดล่างนี้ได้ครับ */}
+      {/* <p>{JSON.stringify(data)}</p> */}
     </div>
   );
 }
